@@ -25,7 +25,7 @@ up-bind:
 
 down:
 	$(COMPOSE) down
-		
+
 cli:
 	$(COMPOSE) exec rollercoaster bash
 
