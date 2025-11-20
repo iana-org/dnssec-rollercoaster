@@ -1,6 +1,5 @@
 import json
 import logging
-from typing import List, Optional
 
 import dns.dnssec
 import dns.zone
@@ -11,9 +10,9 @@ logger = logging.getLogger(__name__)
 
 
 class KeyRing:
-    def __init__(self, keyspecs: List[dict] = [], filename: Optional[str] = None):
+    def __init__(self, keyspecs: list[dict] | None = None, filename: str | None = None):
         self.filename = filename
-        self.keyspecs = keyspecs
+        self.keyspecs = keyspecs or []
         self.keypairs = None
         if self.filename:
             try:
@@ -60,7 +59,7 @@ class KeyRing:
     def enumerate(self):
         return enumerate(self.keypairs)
 
-    def generate(self, quarter: Optional[int] = None, slot: Optional[int] = None):
+    def generate(self, quarter: int | None = None, slot: int | None = None):
         if self.keypairs is None:
             self.keypairs = [{} for _ in self.keyspecs]
 
@@ -107,24 +106,24 @@ class KeyRing:
 
     def reset(self):
         """Disable publish, sign, revoked for all keys"""
-        for a, keys in enumerate(self.keypairs):
+        for _, keys in enumerate(self.keypairs):
             for key in keys.values():
                 key.publish = False
                 key.sign = False
                 key.revoked = False
 
-    def save(self, filename: Optional[str] = None) -> None:
+    def save(self, filename: str | None = None) -> None:
         keyring_dict = {
             "keyspecs": self.keyspecs,
             "keys": [{name: key.as_dict() for name, key in keys.items()} for keys in self.keypairs],
         }
         filename = filename or self.filename
-        with open(filename, "wt") as fp:
+        with open(filename, "w") as fp:
             logger.info("Saving keys to %s", filename)
             json.dump(keyring_dict, fp, indent=4)
 
     def load(self, filename: str) -> None:
-        with open(filename, "rt") as fp:
+        with open(filename) as fp:
             logger.info("Loading keys from %s", filename)
             keyring_dict = json.load(fp)
         self.keyspecs = keyring_dict["keyspecs"]

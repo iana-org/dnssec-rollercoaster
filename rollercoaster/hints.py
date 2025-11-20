@@ -18,16 +18,19 @@ def main() -> None:
         metavar="filename",
         required=True,
         help="Signed zone filename",
+        type=argparse.FileType("r"),
     )
     parser.add_argument(
         "--output",
         metavar="filename",
         help="Unsigned zone filename",
+        type=argparse.FileType("w"),
     )
     parser.add_argument(
         "--hints",
         metavar="filename",
         help="Name server hints",
+        type=argparse.FileType("r"),
     )
 
     args = parser.parse_args()
@@ -43,13 +46,9 @@ def main() -> None:
     )
     exclude_glue = set()
 
-    if args.hints:
-        with open(args.hints) as fp:
-            hints_rrsets = dns.zonefile.read_rrsets(fp.read())
-    else:
-        hints_rrsets = None
+    hints_rrsets = dns.zonefile.read_rrsets(args.hints) if args.hints else None
 
-    zone = dns.zone.from_file(open(args.input), origin=args.origin, relativize=False)
+    zone = dns.zone.from_file(args.input, origin=args.origin, relativize=False)
 
     with zone.writer() as txn:
         for name, rdataset in txn.iterate_rdatasets():
@@ -65,8 +64,7 @@ def main() -> None:
             txn.add(rrset)
 
     if args.output:
-        with open(args.output, "wt") as fp:
-            zone.to_file(fp)
+        zone.to_file(args.output)
     else:
         print(zone.to_text(relativize=False))
 

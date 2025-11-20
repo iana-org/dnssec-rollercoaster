@@ -21,17 +21,19 @@ def main() -> None:
         metavar="filename",
         required=True,
         help="Signed zone filename",
+        type=argparse.FileType("r"),
     )
     parser.add_argument(
         "--ds",
         metavar="filename",
         required=False,
         help="DS trust anchors filename",
+        type=argparse.FileType("w"),
     )
 
     args = parser.parse_args()
 
-    zone = dns.zone.from_file(open(args.input), origin=args.origin, relativize=False)
+    zone = dns.zone.from_file(args.input, origin=args.origin, relativize=False)
 
     dnskey_rrset = zone.get_rrset(zone.origin, dns.rdatatype.DNSKEY)
 
@@ -44,8 +46,7 @@ def main() -> None:
     ds = dns.rrset.from_rdata_list(args.origin, dnskey_rrset.ttl, ds_rdatasets)
 
     if args.ds:
-        with open(args.ds, "wt") as fp:
-            fp.write(ds.to_text())
+        args.ds.write(ds.to_text())
     else:
         print(ds.to_text())
 

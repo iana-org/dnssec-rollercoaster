@@ -31,11 +31,13 @@ def main() -> None:
         metavar="filename",
         required=True,
         help="Signed zone filename",
+        type=argparse.FileType("r"),
     )
     parser.add_argument(
         "--output",
         metavar="filename",
         help="Unsigned zone filename",
+        type=argparse.FileType("w"),
     )
 
     args = parser.parse_args()
@@ -66,7 +68,7 @@ def main() -> None:
     lifetime = 86400
     dnskey_ttl = 86400
 
-    zone = dns.zone.from_file(open(args.input), origin=args.origin, relativize=False)
+    zone = dns.zone.from_file(args.input, origin=args.origin, relativize=False)
 
     with zone.writer() as txn:
         for dnskey in dnskeys:
@@ -74,8 +76,7 @@ def main() -> None:
         dns.dnssec.sign_zone(zone=zone, add_dnskey=False, keys=keys, lifetime=lifetime, txn=txn)
 
     if args.output:
-        with open(args.output, "wt") as fp:
-            zone.to_file(fp)
+        zone.to_file(args.output)
     else:
         print(zone.to_text(relativize=False))
 

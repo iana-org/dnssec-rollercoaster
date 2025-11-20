@@ -4,7 +4,6 @@ import os
 import time
 import tomllib
 from datetime import timedelta
-from typing import List, Optional, Tuple
 
 import dns.dnssec
 import dns.name
@@ -31,8 +30,8 @@ logger = logging.getLogger(__name__)
 
 def get_current_qs(
     td: timedelta = DEFAULT_SLOT_TIMEDELTA,
-    t: Optional[int] = None,
-) -> Tuple[int, int]:
+    t: int | None = None,
+) -> tuple[int, int]:
     slot_length = td.total_seconds()
     t = t or int(time.time())
     n = t // slot_length % (QUARTER_COUNT * SLOTS_PER_QUARTER)
@@ -41,7 +40,7 @@ def get_current_qs(
     return q + 1, s + 1
 
 
-def get_next_qs(td: timedelta = DEFAULT_SLOT_TIMEDELTA) -> Tuple[int, int]:
+def get_next_qs(td: timedelta = DEFAULT_SLOT_TIMEDELTA) -> tuple[int, int]:
     slot_length = td.total_seconds()
     t1 = int(time.time())
     t2 = t1 // slot_length * slot_length + slot_length
@@ -69,7 +68,7 @@ def get_zone_trust_anchors_dnskey(zone: dns.zone.Zone) -> dns.rrset.RRset:
     return dns.rrset.from_rdata_list(zone.origin, dnskey_rrset.ttl, ta_dnskey_rdatasets)
 
 
-def prepare_zone(zone: dns.zone.Zone, hints_rrsets: Optional[List[dns.rrset.RRset]] = None):
+def prepare_zone(zone: dns.zone.Zone, hints_rrsets: list[dns.rrset.RRset] | None = None):
     """Prepare zone by removing signatures and replace hints"""
 
     exclude_rdtypes = set(
@@ -127,7 +126,7 @@ def get_keyring(config: dict) -> rollercoaster.keyring.KeyRing:
 
 def main():
     parser = argparse.ArgumentParser(description="DNSSEC Rollercoaster")
-    parser.add_argument("--config-file", dest="config_file", type=str, default="rollercoaster.toml")
+    parser.add_argument("--config-file", dest="config_file", type=argparse.FileType("rb"), default="rollercoaster.toml")
     parser.add_argument("--config-section", dest="config_section", type=str, default="default")
     parser.add_argument("--debug", action="store_true", help="Enable debugging")
     parser.add_argument("--loop", action="store_true", help="Continuous signing")
@@ -138,8 +137,7 @@ def main():
     else:
         logging.basicConfig(level=logging.INFO)
 
-    with open(args.config_file, "rb") as fp:
-        config = tomllib.load(fp)
+    config = tomllib.load(args.config)
 
     if hints := config[args.config_section].get("hints"):
         with open(hints) as fp:
@@ -149,13 +147,10 @@ def main():
 
     if filename := config[args.config_section].get("upstream"):
         with cmtimer("Prepare zone", logger=logger):
-            zone = dns.zone.from_file(
-                open(filename),
-                origin=config[args.config_section]["origin"],
-                relativize=False,
-            )
+            with open(filename) as fp:
+                zone = dns.zone.from_file(fp, origin=config[args.config_section]["origin"], relativize=False)
             prepare_zone(zone, hints_rrsets)
-            with open(config[args.config_section]["unsigned"], "wt") as fp:
+            with open(config[args.config_section]["unsigned"], "w") as fp:
                 zone.to_file(fp)
 
     register_algorithm_cls(
@@ -175,9 +170,9 @@ def main():
     quarter, slot = get_current_qs(td)
 
     while True:
-        with cmtimer("Loading zone"):
+        with cmtimer("Loading zone"), open(config[args.config_section]["unsigned"]) as fp:
             zone = dns.zone.from_file(
-                open(config[args.config_section]["unsigned"]),
+                fp,
                 origin=config[args.config_section]["origin"],
                 relativize=False,
             )
@@ -200,9 +195,8 @@ def main():
             keyring.sign_zone(zone, lifetime=lifetime, dnskey_ttl=dnskey_ttl)
 
         if filename := config[args.config_section].get("signed"):
-            with open(filename, "wt") as fp:
-                with cmtimer("Saving zone", logger=logger):
-                    zone.to_file(fp)
+            with open(filename, "w") as fp, cmtimer("Saving zone", logger=logger):
+                zone.to_file(fp)
             logger.info("Saved signed zone to %s", filename)
 
         if quarter == 4 and slot == 9:
@@ -215,7 +209,7 @@ def main():
             logger.info("Saving trust anchors to %s", anchors)
             ds_ta_rrset = get_zone_trust_anchors_ds(zone)
             dnskey_ta_rrset = get_zone_trust_anchors_dnskey(zone)
-            with open(anchors, "wt") as fp:
+            with open(anchors, "w") as fp:
                 for rdata in ds_ta_rrset:
                     print(f"{zone.origin} IN DS {rdata}", file=fp)
                 for rdata in dnskey_ta_rrset:
@@ -223,7 +217,7 @@ def main():
 
         if dashboard := config[args.config_section].get("dashboard"):
             logger.info("Render dashboard to %s", dashboard)
-            with open(dashboard, "wt") as fp:
+            with open(dashboard, "w") as fp:
                 fp.write(
                     render_html(
                         keyring,

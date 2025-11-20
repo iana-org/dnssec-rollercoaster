@@ -1,9 +1,7 @@
 from dns.dnssectypes import Algorithm
 
 from rollercoaster.keyring import (  # noqa:W0611
-    KeyRingDoubleSigner,
     KeyRingHybridSigner,
-    KeyRingSingleSigner,
 )
 from rollercoaster.render import render_html, render_text
 
@@ -23,5 +21,5 @@ keyring = KeyRingHybridSigner(
 
 print(render_text(keyring))
 
-with open("dashboard.html", "wt") as fp:
+with open("dashboard.html", "w") as fp:
     fp.write(render_html(keyring, current_quarter=1, current_slot=3))

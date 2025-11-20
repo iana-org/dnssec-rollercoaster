@@ -1,6 +1,5 @@
 import logging
 from dataclasses import dataclass
-from typing import Optional, Union
 
 import dns.dnssec
 import dns.rdatatype
@@ -38,9 +37,9 @@ class KeyPair:
     revoked: bool = False
     sign: bool = False
     publish: bool = False
-    keytag: Optional[int] = None
-    name: Optional[str] = None
-    algorithm_prefix: Optional[str] = None
+    keytag: int | None = None
+    name: str | None = None
+    algorithm_prefix: str | None = None
 
     @property
     def flags(self) -> int:
@@ -95,11 +94,11 @@ class KeyPair:
     @classmethod
     def generate(
         cls,
-        algorithm: Union[str, int, Algorithm],
-        key_size: Optional[int] = None,
+        algorithm: str | int | Algorithm,
+        key_size: int | None = None,
         ksk: bool = False,
-        name: Optional[str] = None,
-        algorithm_prefix: Optional[str] = None,
+        name: str | None = None,
+        algorithm_prefix: str | None = None,
     ):
         if isinstance(algorithm, str):
             algorithm = Algorithm[algorithm.upper()]
