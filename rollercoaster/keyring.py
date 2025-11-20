@@ -116,10 +116,7 @@ class KeyRing:
     def save(self, filename: Optional[str] = None) -> None:
         keyring_dict = {
             "keyspecs": self.keyspecs,
-            "keys": [
-                {name: key.as_dict() for name, key in keys.items()}
-                for keys in self.keypairs
-            ],
+            "keys": [{name: key.as_dict() for name, key in keys.items()} for keys in self.keypairs],
         }
         filename = filename or self.filename
         with open(filename, "wt") as fp:
@@ -132,11 +129,7 @@ class KeyRing:
             keyring_dict = json.load(fp)
         self.keyspecs = keyring_dict["keyspecs"]
         self.keypairs = [
-            {
-                name: KeyPair.from_dict(key_dict)
-                for name, key_dict in keyring_dict.items()
-            }
-            for keyring_dict in keyring_dict["keys"]
+            {name: KeyPair.from_dict(key_dict) for name, key_dict in keyring_dict.items()} for keyring_dict in keyring_dict["keys"]
         ]
 
     @classmethod
@@ -243,9 +236,7 @@ class KeyRing:
                 a1["ksk"].publish = False
                 a1["ksk"].sign = False
 
-    def sign_zone(
-        self, zone: dns.zone.Zone, lifetime: int = 3600, dnskey_ttl: int = 60
-    ):
+    def sign_zone(self, zone: dns.zone.Zone, lifetime: int = 3600, dnskey_ttl: int = 60):
         keypairs = []
         for _, k in enumerate(self.keypairs):
             keypairs.extend(k.values())

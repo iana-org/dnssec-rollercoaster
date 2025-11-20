@@ -56,11 +56,7 @@ def get_zone_trust_anchors_ds(zone: dns.zone.Zone) -> dns.rrset.RRset:
     ds_rdatasets = []
     for rdata in dnskey_rrset:
         if rdata.flags & Flag.SEP and not rdata.flags & Flag.REVOKE:
-            ds_rdatasets.append(
-                dns.dnssec.make_ds(
-                    name=zone.origin, key=rdata, algorithm=DSDigest.SHA256
-                )
-            )
+            ds_rdatasets.append(dns.dnssec.make_ds(name=zone.origin, key=rdata, algorithm=DSDigest.SHA256))
     return dns.rrset.from_rdata_list(zone.origin, dnskey_rrset.ttl, ds_rdatasets)
 
 
@@ -73,9 +69,7 @@ def get_zone_trust_anchors_dnskey(zone: dns.zone.Zone) -> dns.rrset.RRset:
     return dns.rrset.from_rdata_list(zone.origin, dnskey_rrset.ttl, ta_dnskey_rdatasets)
 
 
-def prepare_zone(
-    zone: dns.zone.Zone, hints_rrsets: Optional[List[dns.rrset.RRset]] = None
-):
+def prepare_zone(zone: dns.zone.Zone, hints_rrsets: Optional[List[dns.rrset.RRset]] = None):
     """Prepare zone by removing signatures and replace hints"""
 
     exclude_rdtypes = set(
@@ -92,11 +86,7 @@ def prepare_zone(
         for name, rdataset in txn.iterate_rdatasets():
             if rdataset.rdtype in exclude_rdtypes:
                 txn.delete(name, rdataset)
-            elif (
-                hints_rrsets
-                and name == zone.origin
-                and rdataset.rdtype == dns.rdatatype.NS
-            ):
+            elif hints_rrsets and name == zone.origin and rdataset.rdtype == dns.rdatatype.NS:
                 exclude_glue.update([rr.target for rr in rdataset])
                 txn.delete(name, rdataset)
         for name in exclude_glue:
@@ -137,12 +127,8 @@ def get_keyring(config: dict) -> rollercoaster.keyring.KeyRing:
 
 def main():
     parser = argparse.ArgumentParser(description="DNSSEC Rollercoaster")
-    parser.add_argument(
-        "--config-file", dest="config_file", type=str, default="rollercoaster.toml"
-    )
-    parser.add_argument(
-        "--config-section", dest="config_section", type=str, default="default"
-    )
+    parser.add_argument("--config-file", dest="config_file", type=str, default="rollercoaster.toml")
+    parser.add_argument("--config-section", dest="config_section", type=str, default="default")
     parser.add_argument("--debug", action="store_true", help="Enable debugging")
     parser.add_argument("--loop", action="store_true", help="Continuous signing")
     args = parser.parse_args()

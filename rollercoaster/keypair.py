@@ -44,11 +44,7 @@ class KeyPair:
 
     @property
     def flags(self) -> int:
-        return (
-            Flag.ZONE
-            | (Flag.REVOKE if self.revoked else 0)
-            | (Flag.SEP if self.ksk else 0)
-        )
+        return Flag.ZONE | (Flag.REVOKE if self.revoked else 0) | (Flag.SEP if self.ksk else 0)
 
     @property
     def algorithm_name(self) -> str:

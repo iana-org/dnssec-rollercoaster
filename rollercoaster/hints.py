@@ -55,11 +55,7 @@ def main() -> None:
         for name, rdataset in txn.iterate_rdatasets():
             if rdataset.rdtype in exclude_rdtypes:
                 txn.delete(name, rdataset)
-            elif (
-                hints_rrsets
-                and name == zone.origin
-                and rdataset.rdtype == dns.rdatatype.NS
-            ):
+            elif hints_rrsets and name == zone.origin and rdataset.rdtype == dns.rdatatype.NS:
                 exclude_glue.update([rr.target for rr in rdataset])
                 txn.delete(name, rdataset)
         for name in exclude_glue:
