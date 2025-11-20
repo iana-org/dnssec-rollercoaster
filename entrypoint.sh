@@ -4,6 +4,8 @@ if [ ! -f /config/nsd_control.key ]; then
 	nsd-control-setup
 fi
 
+test -d /storage/zones || mkdir /storage/zones
+
 echo "Starting NSD..."
 nsd $NSD_OPTIONS
 
