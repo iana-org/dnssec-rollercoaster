@@ -9,6 +9,9 @@ root.zone:
 root.anchors: root.signed
 	python3 tools/zta.py --input $< --ds $@
 
+test:
+	uv run pytest --ruff --ruff-format
+
 lint:
 	uv run ruff check
 
