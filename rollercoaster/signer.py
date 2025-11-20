@@ -137,7 +137,7 @@ def main():
     else:
         logging.basicConfig(level=logging.INFO)
 
-    config = tomllib.load(args.config)
+    config = tomllib.load(args.config_file)
 
     if hints := config[args.config_section].get("hints"):
         with open(hints) as fp:
