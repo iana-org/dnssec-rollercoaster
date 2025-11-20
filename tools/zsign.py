@@ -58,9 +58,7 @@ def main() -> None:
             flags |= Flag.SEP
         if k.get("revoke", False):
             flags |= Flag.REVOKE
-        dnskey = dns.dnssec.make_dnskey(
-            public_key=private_key.public_key(), algorithm=algorithm, flags=flags
-        )
+        dnskey = dns.dnssec.make_dnskey(public_key=private_key.public_key(), algorithm=algorithm, flags=flags)
         dnskeys.append(dnskey)
         if k.get("sign", False):
             keys.append((private_key, dnskey))
@@ -73,9 +71,7 @@ def main() -> None:
     with zone.writer() as txn:
         for dnskey in dnskeys:
             txn.add(zone.origin, dnskey_ttl, dnskey)
-        dns.dnssec.sign_zone(
-            zone=zone, add_dnskey=False, keys=keys, lifetime=lifetime, txn=txn
-        )
+        dns.dnssec.sign_zone(zone=zone, add_dnskey=False, keys=keys, lifetime=lifetime, txn=txn)
 
     if args.output:
         with open(args.output, "wt") as fp:
