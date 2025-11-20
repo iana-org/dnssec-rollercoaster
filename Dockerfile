@@ -1,9 +1,15 @@
-FROM python:3.11 as builder
+FROM python:3.13 AS builder
 
-RUN pip install poetry
-ADD . /src
-WORKDIR /src
-RUN poetry build
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+WORKDIR /build
+
+ADD . /build/
+
+# Build application wheel
+RUN --mount=type=cache,target=/root/.cache \
+    uv build --wheel
+
 
 
 FROM docker.io/jschlyter/nsd
@@ -15,7 +21,7 @@ RUN apt-get -y install lighttpd curl
 
 ENV PATH $PATH:/root/.local/bin
 
-COPY --from=builder /src/dist/*.whl /tmp
+COPY --from=builder /build/dist/*.whl /tmp
 RUN pipx install /tmp/*.whl
 RUN rm -f /tmp/*.whl
 

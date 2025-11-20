@@ -9,15 +9,12 @@ root.zone:
 root.anchors: root.signed
 	python3 tools/zta.py --input $< --ds $@
 
-test:
-	pytest --isort --black --pylama
-
 lint:
-	pylama rollercoaster tools
+	uv run ruff check
 
 reformat:
-	isort rollercoaster tools
-	black rollercoaster tools
-	
+	uv run ruff check --select I --fix
+	uv run ruff format
+
 clean:
 	rm -f root.unsigned root.signed *.json

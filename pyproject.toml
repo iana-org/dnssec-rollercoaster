@@ -1,39 +1,50 @@
-[tool.poetry]
+[project]
 name = "rollercoaster"
-version = "0.5.0"
+dynamic = ["version"]
 description = "DNSSEC Rollercoaster"
-authors = ["Jakob Schlyter <jakob@kirei.se>"]
+authors = [{name="Jakob Schlyter", email = "jakob@kirei.se"}]
 readme = "README.md"
 license = "BSD-2-Clause"
+requires-python = ">=3.13,<4.0"
+dependencies = [
+    "cryptography>=46.0.3",
+    "dnspython>=2.8.0",
+    "jinja2>=3.1.6",
+]
 
-[tool.poetry.scripts]
+[project.scripts]
 rollercoaster-signer = "rollercoaster.signer:main"
 rollercoaster-hints = "rollercoaster.hints:main"
 
-[tool.poetry.dependencies]
-python = "^3.9"
-dnspython = "^2.4.2"
-cryptography = ">=40"
-jinja2 = "^3.1.2"
-
-[tool.poetry.group.dev.dependencies]
-black = "^23.1.0"
-isort = "^5.12.0"
-pylama = "^8.4.1"
-pytest = "^7.2.2"
-pytest-isort = "^3.1.0"
-pytest-black = "^0.3.12"
-
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling", "uv-dynamic-versioning"]
+build-backend = "hatchling.build"
 
-[tool.isort]
-profile = "black"
+[dependency-groups]
+dev = [
+    "pytest>=9.0.1",
+    "pytest-ruff>=0.5",
+    "ruff>=0.14.5",
+]
 
-[tool.pylama.linter.pycodestyle]
-max_line_length = 132
+[tool.hatch.version]
+source = "uv-dynamic-versioning"
 
-[tool.pylama.linter.mccabe]
-complexity = 40
-ignore = "C901"
+[tool.ruff]
+line-length = 132
+
+[tool.ruff.lint]
+select = [
+    # pycodestyle
+    "E",
+    # Pyflakes
+    "F",
+    # pyupgrade
+    "UP",
+    # flake8-bugbear
+    "B",
+    # flake8-simplify
+    "SIM",
+    # isort
+    "I",
+]
