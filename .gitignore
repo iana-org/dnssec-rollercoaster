@@ -1,3 +1,4 @@
 root.*
 *.html
 *.whl
+dist
