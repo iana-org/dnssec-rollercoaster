@@ -12,7 +12,7 @@ RUN --mount=type=cache,target=/root/.cache \
 
 
 
-FROM docker.io/jschlyter/nsd
+FROM ghcr.io/jschlyter/nsd-container
 
 RUN apt-get -y update && apt-get -y upgrade
 RUN apt-get -y install bind9-dnsutils
