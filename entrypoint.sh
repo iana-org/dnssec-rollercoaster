@@ -14,4 +14,4 @@ sed -i 's/^server\.port.*/server.port=8080/' /etc/lighttpd/lighttpd.conf
 lighttpd -f /etc/lighttpd/lighttpd.conf
 
 echo "Running DNSSEC Rollercoaster..."
-rollercoaster-signer --config-file=/config/rollercoaster.toml --loop
+rollercoaster-signer --loop
