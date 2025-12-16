@@ -18,6 +18,8 @@ services:
       - 8053:53/tcp
     #volumes:
     # - rollercoaster:/storage
+    environment:
+      - ROLLERCOASTER_CONFIG=/config/rollercoaster.toml
     networks:
       rollercoaster:
         ipv4_address: "10.0.0.53"
