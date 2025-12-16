@@ -14,12 +14,12 @@ from dns.dnssectypes import Algorithm, DSDigest
 from dns.rdtypes.ANY.TXT import TXT
 from dns.rdtypes.dnskeybase import Flag
 
-import rollercoaster.keyring
-from rollercoaster import QUARTER_COUNT, SLOTS_PER_QUARTER
-from rollercoaster.private import MyPrivateKey
-from rollercoaster.render import render_html
-from rollercoaster.settings import Settings, SignerMode
-from rollercoaster.utils import cmtimer
+from . import QUARTER_COUNT, SLOTS_PER_QUARTER
+from .keyring import KeyRing, KeyRingDoubleSigner, KeyRingHybridSigner, KeyRingSingleSigner
+from .private import MyPrivateKey
+from .render import render_html
+from .settings import Settings, SignerMode
+from .utils import cmtimer
 
 DEFAULT_SLOT_TIMEDELTA = timedelta(seconds=30)
 
@@ -95,16 +95,16 @@ def prepare_zone(zone: dns.zone.Zone, hints_rrsets: list[dns.rrset.RRset] | None
             txn.add(rrset)
 
 
-def get_keyring(settings: Settings) -> rollercoaster.keyring.KeyRing:
+def get_keyring(settings: Settings) -> KeyRing:
     """Generate keyring"""
 
     match settings.mode:
         case SignerMode.DOUBLE:
-            keyring_cls = rollercoaster.keyring.KeyRingDoubleSigner
+            keyring_cls = KeyRingDoubleSigner
         case SignerMode.SINGLE:
-            keyring_cls = rollercoaster.keyring.KeyRingSingleSigner
+            keyring_cls = KeyRingSingleSigner
         case SignerMode.HYBRID:
-            keyring_cls = rollercoaster.keyring.KeyRingHybridSigner
+            keyring_cls = KeyRingHybridSigner
         case _:
             raise ValueError("Unknown mode")
 

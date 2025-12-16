@@ -4,7 +4,7 @@ import logging
 import dns.dnssec
 import dns.zone
 
-from rollercoaster.keypair import KeyPair
+from .keypair import KeyPair
 
 logger = logging.getLogger(__name__)
 

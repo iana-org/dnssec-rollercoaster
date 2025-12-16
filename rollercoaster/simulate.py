@@ -1,7 +1,7 @@
 from dns.dnssectypes import Algorithm
 
-from rollercoaster.keyring import KeyRingHybridSigner
-from rollercoaster.render import render_html, render_text
+from .keyring import KeyRingHybridSigner
+from .render import render_html, render_text
 
 KEYS_FILENAME = "keyring.json"
 

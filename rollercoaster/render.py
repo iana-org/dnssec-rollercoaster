@@ -3,8 +3,8 @@ from datetime import UTC, datetime, timedelta
 
 import jinja2
 
-from rollercoaster import QUARTER_COUNT, SLOTS_PER_QUARTER
-from rollercoaster.keyring import KeyRing
+from . import QUARTER_COUNT, SLOTS_PER_QUARTER
+from .keyring import KeyRing
 
 
 def render_text(keyring: KeyRing) -> str:
