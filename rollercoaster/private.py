@@ -1,5 +1,4 @@
 import cryptography.hazmat.primitives.serialization as serialization
-import dns.dnssec
 import dns.name
 from dns.dnssecalgs.eddsa import PrivateED25519, PublicED25519
 from dns.dnssectypes import Algorithm

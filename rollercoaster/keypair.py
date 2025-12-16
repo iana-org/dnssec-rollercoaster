@@ -2,10 +2,8 @@ import logging
 from dataclasses import dataclass
 
 import dns.dnssec
-import dns.rdatatype
-import dns.zone
-import dns.zonefile
-from dns.dnssecalgs import GenericPrivateKey, get_algorithm_cls
+from dns.dnssecalgs import get_algorithm_cls
+from dns.dnssecalgs.base import GenericPrivateKey
 from dns.dnssectypes import Algorithm
 from dns.rdtypes.ANY.DNSKEY import DNSKEY
 from dns.rdtypes.dnskeybase import Flag
