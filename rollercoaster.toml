@@ -1,6 +1,5 @@
 delta = 10
 
-[default]
 origin = "."
 mode = "hybrid"
 keyring = "keyring.json"
@@ -11,15 +10,15 @@ anchors = "root.anchors"
 hints = "root.hints"
 dashboard = "dashboard.html"
 dnskey_ttl = 60
-#reload = "echo reloading"
+reload_command = "echo reloading now"
 
-[default.algorithms.1]
+[[algorithms]]
 algorithm = "RSASHA256"
 key_size = 2048
 
-[default.algorithms.2]
+[[algorithms]]
 algorithm = "ECDSAP256SHA256"
 
-#[default.algorithms.2]
+#[algorithms.2]
 #algorithm = "PRIVATEDNS"
 #algorithm_prefix = "unknown.r00t-servers.net"

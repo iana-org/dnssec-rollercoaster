@@ -1,6 +1,5 @@
 delta = 30
 
-[default]
 #mode = "double"
 mode = "single"
 #mode = "hybrid"
@@ -13,4 +12,4 @@ signed = "/storage/root.zone"
 hints =  "/var/www/html/root.hints"
 anchors =  "/var/www/html/root.anchors"
 dashboard = "/var/www/html/index.html"
-reload = "nsd-control reload"
+reload_command = "nsd-control reload"

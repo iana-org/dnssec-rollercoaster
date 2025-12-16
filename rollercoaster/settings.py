@@ -1,0 +1,83 @@
+import os
+from enum import StrEnum
+from pathlib import Path
+from typing import Annotated
+
+from pydantic import BaseModel, Field, StringConstraints
+from pydantic_settings import (
+    BaseSettings,
+    EnvSettingsSource,
+    PydanticBaseSettingsSource,
+    TomlConfigSettingsSource,
+)
+
+ENV_PREFIX = "ROLLERCOASTER_"
+
+DEFAULT_DELTA = 10
+DEFAULT_DNSKEY_TTL = 60
+DEFAULT_LIFETIME = 3600
+
+FqdnString = Annotated[
+    str,
+    StringConstraints(
+        pattern=r"^[A-Za-z0-9\-]{1,63}(\.[A-Za-z0-9\-]{1,63})*$",
+        to_lower=True,
+    ),
+]
+
+
+class SignerMode(StrEnum):
+    SINGLE = "single"
+    DOUBLE = "double"
+    HYBRID = "hybrid"
+
+
+class AlgorithmSetting(BaseModel):
+    algorithm: str
+    algorithm_prefix: FqdnString | None = None
+    key_size: int | None = None
+
+
+class Settings(BaseSettings):
+    delta: int = Field(default=DEFAULT_DELTA, gt=0)
+
+    origin: str
+    mode: SignerMode
+
+    keyring: Path
+    upstream: Path | None = Field(default=None)
+    unsigned: Path | None = Field(default=None)
+    signed: Path | None = Field(default=None)
+    anchors: Path | None = Field(default=None)
+    hints: Path | None = Field(default=None)
+    dashboard: Path | None = Field(default=None)
+
+    dnskey_ttl: int = Field(default=DEFAULT_DNSKEY_TTL, ge=0)
+    lifetime: int = Field(default=DEFAULT_LIFETIME, ge=0)
+
+    algorithms: list[AlgorithmSetting] | None = Field(default=None, min_length=2, max_length=2)
+
+    reload_command: str = Field(default="echo reloading")
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        return (
+            EnvSettingsSource(
+                settings_cls,
+                env_prefix=ENV_PREFIX,
+                env_nested_delimiter="__",
+                env_ignore_empty=True,
+                case_sensitive=False,
+            ),
+            TomlConfigSettingsSource(
+                settings_cls,
+                toml_file=os.environ.get("ROLLERCOASTER_CONFIG", "rollercoaster.toml"),
+            ),
+        )

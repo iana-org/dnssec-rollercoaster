@@ -2,3 +2,4 @@ root.*
 *.html
 *.whl
 dist
+keyring.json

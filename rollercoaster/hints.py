@@ -60,7 +60,7 @@ def main() -> None:
         for name in exclude_glue:
             txn.delete(name, zone.rdclass, dns.rdatatype.A)
             txn.delete(name, zone.rdclass, dns.rdatatype.AAAA)
-        for rrset in hints_rrsets:
+        for rrset in hints_rrsets or []:
             txn.add(rrset)
 
     if args.output:
