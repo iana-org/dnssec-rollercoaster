@@ -1,7 +1,7 @@
 all: root.unsigned
 
 container:
-	docker build -t rollercoaster .
+	docker build -t ghcr.io/kirei/dnssec-rollercoaster .
 
 root.zone:
 	curl -o $@ https://www.internic.net/domain/root.zone
