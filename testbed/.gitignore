@@ -1,3 +1,3 @@
-named.conf.local
 root.anchors
 root.zone
+named.conf.ta

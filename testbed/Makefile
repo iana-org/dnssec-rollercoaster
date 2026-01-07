@@ -2,26 +2,35 @@ COMPOSE=	docker compose
 VOLUMES=	testbed_rollercoaster
 
 
-up: root.zone
-	$(COMPOSE) up -d rollercoaster
+start:
+	$(MAKE) start-rollercoaster
 	sleep 20
-	$(MAKE) up-unbound
-	$(MAKE) up-bind
+	$(MAKE) start-unbound
+	$(MAKE) start-bind
 
-up-unbound: root.anchors
+start-rollercoaster: root.zone
+	$(COMPOSE) up -d rollercoaster
+
+start-unbound: root.anchors
 	$(COMPOSE) create unbound
 	$(COMPOSE) cp root.anchors unbound:/etc/unbound/root.anchors
 	$(COMPOSE) start unbound
 
-up-bind: named.conf.local rndc.conf
+start-bind: named.conf.ta
 	$(COMPOSE) create bind
-	$(COMPOSE) cp named.conf.local bind:/etc/bind/named.conf.local
+	$(COMPOSE) cp named.conf.ta bind:/etc/bind/named.conf.ta
 	$(COMPOSE) start bind
 	$(COMPOSE) exec bind rndc-confgen -a
 	$(COMPOSE) exec bind /bin/sh -c "chmod 444 /etc/bind/rndc.key"
 	$(COMPOSE) restart bind
 
-down:
+stop-unbound:
+	$(COMPOSE) down unbound
+
+stop-bind:
+	$(COMPOSE) down bind
+
+stop:
 	$(COMPOSE) down
 
 ta-unbound:
@@ -37,7 +46,7 @@ cli:
 axfr:
 	$(COMPOSE) exec rollercoaster dig @127.0.0.1 . axfr
 
-named.conf.local: root.anchors
+named.conf.ta: root.anchors
 	python3 trust_anchors.py < $< > $@
 
 root.anchors:
@@ -47,7 +56,9 @@ root.zone:
 	curl -f -o $@ https://www.internic.net/domain/root.zone
 
 clean:
-	rm -f root.zone root.anchors
-	rm -f named.conf.local
+	rm -f root.anchors named.conf.ta
+
+realclean: clean
+	rm -f root.zone
 	-docker compose down
 	-docker volume rm $(VOLUMES)

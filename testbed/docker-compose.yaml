@@ -50,10 +50,10 @@ services:
     networks:
       rollercoaster:
     configs:
-      - source: named.conf.options
-        target: /etc/bind/named.conf.options
+      - source: named.conf
+        target: /etc/bind/named.conf
       - source: root.hints
-        target: /usr/share/dns/root.hints
+        target: /etc/bind/root.hints
 
 configs:
   rollercoaster.toml:
@@ -66,7 +66,7 @@ configs:
     file: nsd.conf
   unbound.conf:
     file: unbound.conf
-  named.conf.options:
-    file: named.conf.options
+  named.conf:
+    file: named.conf
   root.anchors:
     file: root.anchors
