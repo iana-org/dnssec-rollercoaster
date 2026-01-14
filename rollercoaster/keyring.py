@@ -253,7 +253,7 @@ class KeyRingDoubleSigner(KeyRing):
                 a1["zsk-q3"].publish = True
                 a2["zsk-q3"].publish = True
 
-            if slot > 1:
+            if slot > 8:
                 a1["zsk-q4"].publish = False
                 a1["zsk-q4"].sign = False
 
