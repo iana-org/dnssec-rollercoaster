@@ -1,7 +1,7 @@
 delta = 10
 
 origin = "."
-mode = "hybrid"
+mode = "double"
 keyring = "keyring.json"
 upstream = "root.zone"
 unsigned = "root.unsigned"
@@ -14,7 +14,9 @@ reload_command = "echo reloading now"
 
 [[algorithms]]
 algorithm = "RSASHA256"
-key_size = 2048
+#key_size = 2048
+ksk_size = 2048
+zsk_size = 1536
 
 [[algorithms]]
 algorithm = "ECDSAP256SHA256"

@@ -94,6 +94,8 @@ class KeyPair:
         cls,
         algorithm: str | int | Algorithm,
         key_size: int | None = None,
+        ksk_size: int | None = None,
+        zsk_size: int | None = None,
         ksk: bool = False,
         name: str | None = None,
         algorithm_prefix: str | None = None,
@@ -103,7 +105,9 @@ class KeyPair:
         if not isinstance(algorithm, Algorithm):
             algorithm = Algorithm(int(algorithm))
         kwargs = {}
-        if key_size:
+        if ksk_size and zsk_size:
+            kwargs["key_size"] = ksk_size if ksk else zsk_size
+        elif key_size:
             kwargs["key_size"] = key_size
         algorithm_cls = get_algorithm_cls(
             algorithm,
@@ -119,10 +123,11 @@ class KeyPair:
         )
         res.keytag = dns.dnssec.key_id(res.dnskey)
         logger.debug(
-            "Generated %s (%d) keytag=%d, ksk=%s",
+            "Generated %s (%d) keytag=%d, ksk=%s key_size=%s",
             res.algorithm.name,
             res.algorithm,
             res.keytag,
             res.ksk,
+            kwargs.get("key_size"),
         )
         return res

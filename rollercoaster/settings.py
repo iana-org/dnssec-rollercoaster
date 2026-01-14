@@ -3,7 +3,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 from pydantic_settings import (
     BaseSettings,
     EnvSettingsSource,
@@ -36,6 +36,19 @@ class AlgorithmSetting(BaseModel):
     algorithm: str
     algorithm_prefix: FqdnString | None = None
     key_size: int | None = None
+    ksk_size: int | None = None
+    zsk_size: int | None = None
+
+    @model_validator(mode="after")
+    def check_key_size(self) -> "AlgorithmSetting":
+        if (
+            (self.key_size is None and self.ksk_size is None and self.zsk_size is None)
+            or (self.key_size and self.ksk_size is None and self.zsk_size is None)
+            or (self.key_size is None and self.ksk_size and self.zsk_size)
+        ):
+            return self
+
+        raise ValueError("Set key_size only or both ksk_size/zsk_size")
 
 
 class Settings(BaseSettings):
