@@ -1,5 +1,6 @@
 import json
 import logging
+from abc import ABC, abstractmethod
 
 import dns.dnssec
 import dns.zone
@@ -8,9 +9,11 @@ from .keypair import KeyPair
 
 logger = logging.getLogger(__name__)
 
+KeySpec = dict[str, str | int | bool]
 
-class KeyRing:
-    def __init__(self, keyspecs: list[dict] | None = None, filename: str | None = None):
+
+class KeyRing(ABC):
+    def __init__(self, keyspecs: list[KeySpec] | None = None, filename: str | None = None):
         self.filename = filename
         self.keyspecs = keyspecs or []
         self.keypairs = None
@@ -137,6 +140,39 @@ class KeyRing:
         res.load(filename)
         return res
 
+    @abstractmethod
+    def update(self, quarter: int, slot: int) -> None:
+        """Update keyring based on quarter and slot"""
+        pass
+
+    def sign_zone(self, zone: dns.zone.Zone, lifetime: int = 3600, dnskey_ttl: int = 60):
+        keypairs = []
+        for _, k in enumerate(self.keypairs):
+            keypairs.extend(k.values())
+
+        keys = []
+        dnskeys = []
+        for keypair in keypairs:
+            dnskey = keypair.dnskey
+            if keypair.publish:
+                dnskeys.append(dnskey)
+            if keypair.sign:
+                keys.append((keypair.private_key, dnskey))
+
+        with zone.writer() as txn:
+            for dnskey in dnskeys:
+                txn.add(zone.origin, dnskey_ttl, dnskey)
+            dns.dnssec.sign_zone(
+                zone=zone,
+                add_dnskey=False,
+                keys=keys,
+                lifetime=lifetime,
+                txn=txn,
+                policy=dns.dnssec.allow_all_policy,
+            )
+
+
+class KeyRingDoubleSigner(KeyRing):
     def update(self, quarter: int, slot: int) -> None:
         """Update keyring based on quarter and slot"""
 
@@ -234,36 +270,6 @@ class KeyRing:
                 # drop alg 1
                 a1["ksk"].publish = False
                 a1["ksk"].sign = False
-
-    def sign_zone(self, zone: dns.zone.Zone, lifetime: int = 3600, dnskey_ttl: int = 60):
-        keypairs = []
-        for _, k in enumerate(self.keypairs):
-            keypairs.extend(k.values())
-
-        keys = []
-        dnskeys = []
-        for keypair in keypairs:
-            dnskey = keypair.dnskey
-            if keypair.publish:
-                dnskeys.append(dnskey)
-            if keypair.sign:
-                keys.append((keypair.private_key, dnskey))
-
-        with zone.writer() as txn:
-            for dnskey in dnskeys:
-                txn.add(zone.origin, dnskey_ttl, dnskey)
-            dns.dnssec.sign_zone(
-                zone=zone,
-                add_dnskey=False,
-                keys=keys,
-                lifetime=lifetime,
-                txn=txn,
-                policy=dns.dnssec.allow_all_policy,
-            )
-
-
-class KeyRingDoubleSigner(KeyRing):
-    pass
 
 
 class KeyRingSingleSigner(KeyRing):
