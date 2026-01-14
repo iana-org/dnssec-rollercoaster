@@ -11,7 +11,7 @@ def render_text(keyring: KeyRing) -> str:
     res = {}
     for a, keys in keyring.enumerate():
         for n in keys:
-            res[f"a{a}-{n}"] = f"Algorithm {a}, {n:6}  "
+            res[f"a{a}-{n}"] = f"Algorithm {a + 1}, {n:6}  "
 
     for quarter in range(1, 5):
         for slot in range(1, 10):
