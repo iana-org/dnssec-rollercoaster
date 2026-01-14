@@ -1,8 +1,6 @@
 delta = 30
 
-#mode = "double"
-mode = "single"
-#mode = "hybrid"
+mode = "double"
 
 origin = "."
 keyring = "/storage/keyring.json"
