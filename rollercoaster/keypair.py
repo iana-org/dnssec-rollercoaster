@@ -1,9 +1,11 @@
 import logging
 from dataclasses import dataclass
+from functools import cached_property
 
 import dns.dnssec
 from dns.dnssecalgs import get_algorithm_cls
 from dns.dnssecalgs.base import GenericPrivateKey
+from dns.dnssecalgs.rsa import PrivateRSA
 from dns.dnssectypes import Algorithm
 from dns.rdtypes.ANY.DNSKEY import DNSKEY
 from dns.rdtypes.dnskeybase import Flag
@@ -51,6 +53,12 @@ class KeyPair:
     def dnskey(self) -> DNSKEY:
         return self.private_key.public_key().to_dnskey(flags=self.flags)
 
+    @cached_property
+    def key_size(self) -> int | None:
+        if isinstance(self.private_key, PrivateRSA):
+            pn = self.private_key.public_key().key.public_numbers()
+            return pn.n.bit_length()
+
     def as_dict(self, export: bool = True) -> dict:
         res = {
             "name": self.name,
@@ -62,6 +70,8 @@ class KeyPair:
             "revoked": self.revoked,
             "private_key": self.private_key.to_pem().decode(),
         }
+        if key_size := self.key_size:
+            res["key_size"] = key_size
         if self.algorithm_prefix:
             res["algorithm_prefix"] = str(self.algorithm_prefix)
         if not export:

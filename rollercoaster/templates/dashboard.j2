@@ -42,6 +42,10 @@ td.revoked {
 div.algorithm {
   font-weight: bold;
 }
+div.algorithm sub {
+  font-weight: normal;
+  font-size: 20%;
+}
 div.keytag {
   font-size: 80%;
 }
@@ -115,7 +119,11 @@ Quarter {{ q }}
 
 {% if slot %}
 <div class="{{ key_class }}">
+{% if slot.key_size %}
+<div class="algorithm">{{ slot.algorithm }}<sub>{{ slot.key_size }}</sub></div>
+{% else %}
 <div class="algorithm">{{ slot.algorithm }}</div>
+{% endif %}
 <div class="keytag">{{ slot.keytag }}</div>
 </div>
 {% endif %}
