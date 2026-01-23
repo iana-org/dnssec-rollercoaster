@@ -1,11 +1,7 @@
 from dns.dnssectypes import Algorithm
 
-from rollercoaster.keyring import (  # noqa:W0611
-    KeyRingDoubleSigner,
-    KeyRingHybridSigner,
-    KeyRingSingleSigner,
-)
-from rollercoaster.render import render_html, render_text
+from .keyring import KeyRingHybridSigner
+from .render import render_html, render_text
 
 KEYS_FILENAME = "keyring.json"
 
@@ -15,7 +11,7 @@ KEYS_FILENAME = "keyring.json"
 keyring = KeyRingHybridSigner(
     # filename=KEYS_FILENAME,
     keyspecs=[
-        {"algorithm": Algorithm.RSASHA256, "key_size": 2048},
+        {"algorithm": Algorithm.RSASHA256, "ksk_size": 2048, "zsk_size": 1536},
         {"algorithm": Algorithm.ECDSAP256SHA256},
     ],
 )
@@ -23,5 +19,5 @@ keyring = KeyRingHybridSigner(
 
 print(render_text(keyring))
 
-with open("dashboard.html", "wt") as fp:
-    fp.write(render_html(keyring, current_quarter=1, current_slot=3))
+with open("dashboard.html", "w") as fp:
+    fp.write(render_html(keyring))

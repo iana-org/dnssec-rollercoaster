@@ -1,18 +1,17 @@
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone
-from typing import Optional
+from datetime import UTC, datetime, timedelta
 
 import jinja2
 
-from rollercoaster import QUARTER_COUNT, SLOTS_PER_QUARTER
-from rollercoaster.keyring import KeyRing
+from . import QUARTER_COUNT, SLOTS_PER_QUARTER
+from .keyring import KeyRing
 
 
 def render_text(keyring: KeyRing) -> str:
     res = {}
     for a, keys in keyring.enumerate():
-        for n in keys.keys():
-            res[f"a{a}-{n}"] = f"Algorithm {a}, {n:6}  "
+        for n in keys:
+            res[f"a{a}-{n}"] = f"Algorithm {a + 1}, {n:6}  "
 
     for quarter in range(1, 5):
         for slot in range(1, 10):
@@ -40,15 +39,15 @@ def render_text(keyring: KeyRing) -> str:
 def render_html(
     keyring: KeyRing,
     refresh: int = 60,
-    delta: Optional[timedelta] = None,
-    current_quarter: Optional[int] = None,
-    current_slot: Optional[int] = None,
+    delta: timedelta | None = None,
+    current_quarter: int | None = None,
+    current_slot: int | None = None,
 ) -> str:
     rows = defaultdict(list)
     for quarter in range(1, QUARTER_COUNT + 1):
         for slot in range(1, SLOTS_PER_QUARTER + 1):
             keyring.update(quarter, slot)
-            for a, keypairs in keyring.enumerate():
+            for _, keypairs in keyring.enumerate():
                 for keypair in keypairs.values():
                     if keypair.revoked or keypair.sign or keypair.publish:
                         rows[keypair.name].append(keypair.as_dict(export=False))
@@ -65,7 +64,7 @@ def render_html(
     )
     template = env.get_template("dashboard.j2")
     return template.render(
-        now=datetime.now(timezone.utc),
+        now=datetime.now(UTC),
         delta=int(delta.total_seconds()) if delta else None,
         refresh=refresh,
         rows=rows,

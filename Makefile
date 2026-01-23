@@ -1,23 +1,17 @@
-all: root.unsigned
+IMAGE=	ghcr.io/kirei/dnssec-rollercoaster-dev:latest
+
+
+all:
 
 container:
-	docker build -t rollercoaster .
-
-root.zone:
-	curl -o $@ https://www.internic.net/domain/root.zone
-
-root.anchors: root.signed
-	python3 tools/zta.py --input $< --ds $@
+	docker build -t $(IMAGE) .
 
 test:
-	pytest --isort --black --pylama
+	uv run pytest --ruff --ruff-format
 
 lint:
-	pylama rollercoaster tools
+	uv run ruff check
 
 reformat:
-	isort rollercoaster tools
-	black rollercoaster tools
-	
-clean:
-	rm -f root.unsigned root.signed *.json
+	uv run ruff check --select I --fix
+	uv run ruff format

@@ -1,5 +1,3 @@
-version: '2'
-
 #volumes:
 #  rollercoaster:
 
@@ -14,22 +12,61 @@ networks:
 
 services:
   rollercoaster:
-    image: rollercoaster
+    image: ghcr.io/kirei/dnssec-rollercoaster-dev
     ports:
       - 8080:8080/tcp
       - 8053:53/tcp
     #volumes:
     # - rollercoaster:/storage
+    environment:
+      - ROLLERCOASTER_CONFIG=/config/rollercoaster.toml
     networks:
       rollercoaster:
         ipv4_address: "10.0.0.53"
         ipv6_address: "fd00::53"
+    configs:
+      - source: rollercoaster.toml
+        target: /config/rollercoaster.toml
+      - source: nsd.conf
+        target: /config/nsd.conf
+      - source: root.zone
+        target: /storage/root.upstream
+      - source: root.hints
+        target: /var/www/html/root.hints
+
   unbound:
     image: docker.io/alpinelinux/unbound
     networks:
       rollercoaster:
+    configs:
+      - source: unbound.conf
+        target: /etc/unbound/unbound.conf
+      - source: root.hints
+        target: /etc/unbound/root.hints
+
   bind:
-    image: docker.io/internetsystemsconsortium/bind9:9.19
+    image: docker.io/internetsystemsconsortium/bind9:9.21
     entrypoint: "/usr/sbin/named -g -c /etc/bind/named.conf -u bind -T mkeytimers=1/6/90"
     networks:
       rollercoaster:
+    configs:
+      - source: named.conf
+        target: /etc/bind/named.conf
+      - source: root.hints
+        target: /etc/bind/root.hints
+
+configs:
+  rollercoaster.toml:
+    file: rollercoaster.toml
+  root.zone:
+    file: root.zone
+  root.hints:
+    file: root.hints
+  nsd.conf:
+    file: nsd.conf
+  unbound.conf:
+    file: unbound.conf
+  named.conf:
+    file: named.conf
+  root.anchors:
+    file: root.anchors

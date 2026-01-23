@@ -1,9 +1,6 @@
 delta = 30
 
-[default]
-#mode = "double"
-mode = "single"
-#mode = "hybrid"
+mode = "double"
 
 origin = "."
 keyring = "/storage/keyring.json"
@@ -13,4 +10,12 @@ signed = "/storage/root.zone"
 hints =  "/var/www/html/root.hints"
 anchors =  "/var/www/html/root.anchors"
 dashboard = "/var/www/html/index.html"
-reload = "nsd-control reload"
+reload_command = "nsd-control reload"
+
+[[algorithms]]
+algorithm = "RSASHA256"
+ksk_size = 2048
+zsk_size = 1536
+
+[[algorithms]]
+algorithm = "ECDSAP256SHA256"

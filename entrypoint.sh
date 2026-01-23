@@ -4,6 +4,8 @@ if [ ! -f /config/nsd_control.key ]; then
 	nsd-control-setup
 fi
 
+test -d /storage/zones || mkdir /storage/zones
+
 echo "Starting NSD..."
 nsd $NSD_OPTIONS
 
@@ -12,4 +14,4 @@ sed -i 's/^server\.port.*/server.port=8080/' /etc/lighttpd/lighttpd.conf
 lighttpd -f /etc/lighttpd/lighttpd.conf
 
 echo "Running DNSSEC Rollercoaster..."
-rollercoaster-signer --config-file=/config/rollercoaster.toml --loop
+rollercoaster-signer --loop

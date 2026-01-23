@@ -1,19 +1,21 @@
 import json
 import logging
-from typing import List, Optional
+from abc import ABC, abstractmethod
 
 import dns.dnssec
 import dns.zone
 
-from rollercoaster.keypair import KeyPair
+from .keypair import KeyPair
 
 logger = logging.getLogger(__name__)
 
+KeySpec = dict[str, str | int | bool]
 
-class KeyRing:
-    def __init__(self, keyspecs: List[dict] = [], filename: Optional[str] = None):
+
+class KeyRing(ABC):
+    def __init__(self, keyspecs: list[KeySpec] | None = None, filename: str | None = None):
         self.filename = filename
-        self.keyspecs = keyspecs
+        self.keyspecs = keyspecs or []
         self.keypairs = None
         if self.filename:
             try:
@@ -60,7 +62,7 @@ class KeyRing:
     def enumerate(self):
         return enumerate(self.keypairs)
 
-    def generate(self, quarter: Optional[int] = None, slot: Optional[int] = None):
+    def generate(self, quarter: int | None = None, slot: int | None = None):
         if self.keypairs is None:
             self.keypairs = [{} for _ in self.keyspecs]
 
@@ -107,36 +109,29 @@ class KeyRing:
 
     def reset(self):
         """Disable publish, sign, revoked for all keys"""
-        for a, keys in enumerate(self.keypairs):
+        for _, keys in enumerate(self.keypairs):
             for key in keys.values():
                 key.publish = False
                 key.sign = False
                 key.revoked = False
 
-    def save(self, filename: Optional[str] = None) -> None:
+    def save(self, filename: str | None = None) -> None:
         keyring_dict = {
             "keyspecs": self.keyspecs,
-            "keys": [
-                {name: key.as_dict() for name, key in keys.items()}
-                for keys in self.keypairs
-            ],
+            "keys": [{name: key.as_dict() for name, key in keys.items()} for keys in self.keypairs],
         }
         filename = filename or self.filename
-        with open(filename, "wt") as fp:
+        with open(filename, "w") as fp:
             logger.info("Saving keys to %s", filename)
             json.dump(keyring_dict, fp, indent=4)
 
     def load(self, filename: str) -> None:
-        with open(filename, "rt") as fp:
+        with open(filename) as fp:
             logger.info("Loading keys from %s", filename)
             keyring_dict = json.load(fp)
         self.keyspecs = keyring_dict["keyspecs"]
         self.keypairs = [
-            {
-                name: KeyPair.from_dict(key_dict)
-                for name, key_dict in keyring_dict.items()
-            }
-            for keyring_dict in keyring_dict["keys"]
+            {name: KeyPair.from_dict(key_dict) for name, key_dict in keyring_dict.items()} for keyring_dict in keyring_dict["keys"]
         ]
 
     @classmethod
@@ -145,6 +140,39 @@ class KeyRing:
         res.load(filename)
         return res
 
+    @abstractmethod
+    def update(self, quarter: int, slot: int) -> None:
+        """Update keyring based on quarter and slot"""
+        pass
+
+    def sign_zone(self, zone: dns.zone.Zone, lifetime: int = 3600, dnskey_ttl: int = 60):
+        keypairs = []
+        for _, k in enumerate(self.keypairs):
+            keypairs.extend(k.values())
+
+        keys = []
+        dnskeys = []
+        for keypair in keypairs:
+            dnskey = keypair.dnskey
+            if keypair.publish:
+                dnskeys.append(dnskey)
+            if keypair.sign:
+                keys.append((keypair.private_key, dnskey))
+
+        with zone.writer() as txn:
+            for dnskey in dnskeys:
+                txn.add(zone.origin, dnskey_ttl, dnskey)
+            dns.dnssec.sign_zone(
+                zone=zone,
+                add_dnskey=False,
+                keys=keys,
+                lifetime=lifetime,
+                txn=txn,
+                policy=dns.dnssec.allow_all_policy,
+            )
+
+
+class KeyRingDoubleSigner(KeyRing):
     def update(self, quarter: int, slot: int) -> None:
         """Update keyring based on quarter and slot"""
 
@@ -225,7 +253,7 @@ class KeyRing:
                 a1["zsk-q3"].publish = True
                 a2["zsk-q3"].publish = True
 
-            if slot > 1:
+            if slot > 8:
                 a1["zsk-q4"].publish = False
                 a1["zsk-q4"].sign = False
 
@@ -242,38 +270,6 @@ class KeyRing:
                 # drop alg 1
                 a1["ksk"].publish = False
                 a1["ksk"].sign = False
-
-    def sign_zone(
-        self, zone: dns.zone.Zone, lifetime: int = 3600, dnskey_ttl: int = 60
-    ):
-        keypairs = []
-        for _, k in enumerate(self.keypairs):
-            keypairs.extend(k.values())
-
-        keys = []
-        dnskeys = []
-        for keypair in keypairs:
-            dnskey = keypair.dnskey
-            if keypair.publish:
-                dnskeys.append(dnskey)
-            if keypair.sign:
-                keys.append((keypair.private_key, dnskey))
-
-        with zone.writer() as txn:
-            for dnskey in dnskeys:
-                txn.add(zone.origin, dnskey_ttl, dnskey)
-            dns.dnssec.sign_zone(
-                zone=zone,
-                add_dnskey=False,
-                keys=keys,
-                lifetime=lifetime,
-                txn=txn,
-                policy=dns.dnssec.allow_all_policy,
-            )
-
-
-class KeyRingDoubleSigner(KeyRing):
-    pass
 
 
 class KeyRingSingleSigner(KeyRing):

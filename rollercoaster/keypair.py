@@ -1,12 +1,11 @@
 import logging
 from dataclasses import dataclass
-from typing import Optional, Union
+from functools import cached_property
 
 import dns.dnssec
-import dns.rdatatype
-import dns.zone
-import dns.zonefile
-from dns.dnssecalgs import GenericPrivateKey, get_algorithm_cls
+from dns.dnssecalgs import get_algorithm_cls
+from dns.dnssecalgs.base import GenericPrivateKey
+from dns.dnssecalgs.rsa import PrivateRSA
 from dns.dnssectypes import Algorithm
 from dns.rdtypes.ANY.DNSKEY import DNSKEY
 from dns.rdtypes.dnskeybase import Flag
@@ -38,17 +37,13 @@ class KeyPair:
     revoked: bool = False
     sign: bool = False
     publish: bool = False
-    keytag: Optional[int] = None
-    name: Optional[str] = None
-    algorithm_prefix: Optional[str] = None
+    keytag: int | None = None
+    name: str | None = None
+    algorithm_prefix: str | None = None
 
     @property
     def flags(self) -> int:
-        return (
-            Flag.ZONE
-            | (Flag.REVOKE if self.revoked else 0)
-            | (Flag.SEP if self.ksk else 0)
-        )
+        return Flag.ZONE | (Flag.REVOKE if self.revoked else 0) | (Flag.SEP if self.ksk else 0)
 
     @property
     def algorithm_name(self) -> str:
@@ -57,6 +52,12 @@ class KeyPair:
     @property
     def dnskey(self) -> DNSKEY:
         return self.private_key.public_key().to_dnskey(flags=self.flags)
+
+    @cached_property
+    def key_size(self) -> int | None:
+        if isinstance(self.private_key, PrivateRSA):
+            pn = self.private_key.public_key().key.public_numbers()
+            return pn.n.bit_length()
 
     def as_dict(self, export: bool = True) -> dict:
         res = {
@@ -69,6 +70,8 @@ class KeyPair:
             "revoked": self.revoked,
             "private_key": self.private_key.to_pem().decode(),
         }
+        if key_size := self.key_size:
+            res["key_size"] = key_size
         if self.algorithm_prefix:
             res["algorithm_prefix"] = str(self.algorithm_prefix)
         if not export:
@@ -99,18 +102,22 @@ class KeyPair:
     @classmethod
     def generate(
         cls,
-        algorithm: Union[str, int, Algorithm],
-        key_size: Optional[int] = None,
+        algorithm: str | int | Algorithm,
+        key_size: int | None = None,
+        ksk_size: int | None = None,
+        zsk_size: int | None = None,
         ksk: bool = False,
-        name: Optional[str] = None,
-        algorithm_prefix: Optional[str] = None,
+        name: str | None = None,
+        algorithm_prefix: str | None = None,
     ):
         if isinstance(algorithm, str):
             algorithm = Algorithm[algorithm.upper()]
         if not isinstance(algorithm, Algorithm):
             algorithm = Algorithm(int(algorithm))
         kwargs = {}
-        if key_size:
+        if ksk_size and zsk_size:
+            kwargs["key_size"] = ksk_size if ksk else zsk_size
+        elif key_size:
             kwargs["key_size"] = key_size
         algorithm_cls = get_algorithm_cls(
             algorithm,
@@ -126,10 +133,11 @@ class KeyPair:
         )
         res.keytag = dns.dnssec.key_id(res.dnskey)
         logger.debug(
-            "Generated %s (%d) keytag=%d, ksk=%s",
+            "Generated %s (%d) keytag=%d, ksk=%s key_size=%s",
             res.algorithm.name,
             res.algorithm,
             res.keytag,
             res.ksk,
+            kwargs.get("key_size"),
         )
         return res

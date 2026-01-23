@@ -1,4 +1,5 @@
 root.*
-poetry.lock
 *.html
 *.whl
+dist
+keyring.json
