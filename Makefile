@@ -1,7 +1,10 @@
+IMAGE=	ghcr.io/kirei/dnssec-rollercoaster-dev:latest
+
+
 all:
 
 container:
-	docker build -t ghcr.io/kirei/dnssec-rollercoaster .
+	docker build -t $(IMAGE) .
 
 test:
 	uv run pytest --ruff --ruff-format
