@@ -1,4 +1,4 @@
-IMAGE=	ghcr.io/kirei/dnssec-rollercoaster-dev:latest
+IMAGE=	ghcr.io/iana-org/dnssec-rollercoaster
 
 
 all:

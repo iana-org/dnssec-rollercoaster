@@ -25,6 +25,7 @@ PRETTY_ALGORTIHM = {
     Algorithm.ECDSAP384SHA384: "ECDSA/P-384/SHA-384",
     Algorithm.ED25519: "Ed25519",
     Algorithm.ED448: "Ed448",
+    Algorithm.MLDSA44: "ML-DSA-44",
     Algorithm.PRIVATEDNS: "PrivateDNS",
 }
 
