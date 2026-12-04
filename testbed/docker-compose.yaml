@@ -12,7 +12,7 @@ networks:
 
 services:
   rollercoaster:
-    image: ghcr.io/kirei/dnssec-rollercoaster-dev
+    image: dnssec-rollercoaster
     ports:
       - 8080:8080/tcp
       - 8053:53/tcp
