@@ -173,6 +173,11 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/1e/0c/5346358b3a20275d256978c35203ddc2c8617f78c1b23795b79ba22ced6d/dnspython-2.9.2-py3-none-any.whl", hash = "sha256:af15f7d385a6ae2fb35a796fde2138004c8c42c7389090e2addc83e3b3340fd8", size = 360455, upload-time = "2026-11-03T23:56:52.088Z" },
 ]
 
+[package.optional-dependencies]
+dnssec = [
+    { name = "cryptography" },
+]
+
 [[package]]
 name = "iniconfig"
 version = "2.3.1"
@@ -491,7 +496,7 @@ name = "rollercoaster"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },
-    { name = "dnspython" },
+    { name = "dnspython", extra = ["dnssec"] },
     { name = "jinja2" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -506,8 +511,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cryptography", specifier = ">=46.0.3" },
-    { name = "dnspython", specifier = ">=2.8.0" },
+    { name = "cryptography", specifier = ">=50" },
+    { name = "dnspython", extras = ["dnssec"], specifier = ">=2.9.2" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "pydantic", specifier = ">=2.12.5" },
     { name = "pydantic-settings", specifier = ">=2.12.0" },
