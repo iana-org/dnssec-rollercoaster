@@ -12,7 +12,7 @@ networks:
 
 services:
   rollercoaster:
-    image: dnssec-rollercoaster
+    image: ghcr.io/iana-org/dnssec-rollercoaster
     ports:
       - 8080:8080/tcp
       - 8053:53/tcp
